@@ -8,14 +8,15 @@
   const teacherTestAccess = new URLSearchParams(location.search).get("teacher-test") === "1";
   let screen = "home", game = null, review = null, feedback = null, timer = null, warning = "", saving = false;
   const esc = x => String(x).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  function questionWord(q) {
-    const selected = new Set(user()?.selected || []);
+  function questionWord(q, typing) {
+    // 入力式は1年生の80字、三択は選択済みの漢字の読みを隠す。
+    const hiddenReadings = new Set(typing ? KANJI : user()?.selected || []);
     const parts = window.WORD_READINGS[String(q.id)];
     // CSVの語彙が更新されても、古い読み補助データで問題文を上書きしない。
     if (!parts || parts.map(([text]) => text).join("") !== q.w) return esc(q.w);
     return parts.map(([text, reading]) => {
       // 熟字訓など語全体の読みは補助表示しない。
-      const needsReading = reading && Array.from(text).length === 1 && !selected.has(text);
+      const needsReading = reading && Array.from(text).length === 1 && !hiddenReadings.has(text);
       return needsReading ? `<ruby>${esc(text)}<rp>（</rp><rt>${esc(reading)}</rt><rp>）</rp></ruby>` : esc(text);
     }).join("");
   }
@@ -248,7 +249,7 @@
       const num = isReview ? review.idx + 1 : game.idx + 1, max = isReview ? review.items.length : game.items.length;
       const typing = isKanaQuestion();
       const kanaStatus = game.mode === "homework" ? `<span class="kana-mode-status">${typing ? "⌨️ 11〜20もん：50おんキーボード" : "1〜10もん：3たく"}</span>` : "";
-      html += `<section class="card play-card ${typing ? "kana-play" : ""}" data-question-id="${q.id}"><div class="question-toolbar"><strong>${isReview ? "ふくしゅう " + review.round + "かいめ" : game.mode === "homework" ? "ちょうせん" : game.mode === "teacherTest" ? "せんせい テスト" : game.mode === "practice" ? "しゅぎょう" : "むげんれんしゅう"} ${num} / ${max}</strong>${kanaStatus}${b("やめる", isReview ? "nav('result')" : "quit()", "small secondary")}</div><div class="progress" role="progressbar" aria-label="こたえた もんだい" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${num - 1}"><div style="width:${(num - 1) / max * 100}%"></div></div><div class="answer-display"><div class="feedback ${feedback ? feedback.ok ? "good" : "bad" : ""}" role="status" aria-live="polite">${feedback ? feedback.ok ? "○ せいかい！" : "× たしかめよう" : ""}</div><div class="question remember-word">${typing ? esc(q.w) : questionWord(q)}</div><div class="reading-slot"><div class="remember-reading" ${feedback ? "" : 'style="visibility:hidden" aria-hidden="true"'}>${esc(q.r)}</div>${feedback ? "" : `<p class="muted reading-prompt">${typing ? "つぎの かん字の よみかたを いれよう" : "ただしい よみかたを えらぼう！"}</p>`}</div></div><div class="choices">${typing ? `<div class="kana-answer-row"><div id="kana-answer" class="kana-answer ${kanaInput ? "" : "empty"}">${esc(kanaInput || "よみかたを いれてね")}</div></div>${kanaKeyboard()}` : q.opts.map((option, i) => `<button type="button" ${feedback ? "disabled" : ""} class="choice ${feedback ? option === q.r ? "correct" : i === feedback.choice ? "wrong" : "" : ""}" onclick="${isReview ? "reviewAnswer" : "answer"}(${i})">${esc(option)}</button>`).join("")}</div></section>`;
+      html += `<section class="card play-card ${typing ? "kana-play" : ""}" data-question-id="${q.id}"><div class="question-toolbar"><strong>${isReview ? "ふくしゅう " + review.round + "かいめ" : game.mode === "homework" ? "ちょうせん" : game.mode === "teacherTest" ? "せんせい テスト" : game.mode === "practice" ? "しゅぎょう" : "むげんれんしゅう"} ${num} / ${max}</strong>${kanaStatus}${b("やめる", isReview ? "nav('result')" : "quit()", "small secondary")}</div><div class="progress" role="progressbar" aria-label="こたえた もんだい" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${num - 1}"><div style="width:${(num - 1) / max * 100}%"></div></div><div class="answer-display"><div class="feedback ${feedback ? feedback.ok ? "good" : "bad" : ""}" role="status" aria-live="polite">${feedback ? feedback.ok ? "○ せいかい！" : "× たしかめよう" : ""}</div><div class="question remember-word">${questionWord(q, typing)}</div><div class="reading-slot"><div class="remember-reading" ${feedback ? "" : 'style="visibility:hidden" aria-hidden="true"'}>${esc(q.r)}</div>${feedback ? "" : `<p class="muted reading-prompt">${typing ? "つぎの かん字の よみかたを いれよう" : "ただしい よみかたを えらぼう！"}</p>`}</div></div><div class="choices">${typing ? `<div class="kana-answer-row"><div id="kana-answer" class="kana-answer ${kanaInput ? "" : "empty"}">${esc(kanaInput || "よみかたを いれてね")}</div></div>${kanaKeyboard()}` : q.opts.map((option, i) => `<button type="button" ${feedback ? "disabled" : ""} class="choice ${feedback ? option === q.r ? "correct" : i === feedback.choice ? "wrong" : "" : ""}" onclick="${isReview ? "reviewAnswer" : "answer"}(${i})">${esc(option)}</button>`).join("")}</div></section>`;
     }
     if (screen === "result") {
       const score = game.answers.filter(a => a.ok).length, missed = game.items.length - score;
