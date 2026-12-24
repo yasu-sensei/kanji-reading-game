@@ -30,7 +30,7 @@ const key='kanji-reading-prototype-v1';
     const id=Number(await p.locator('.play-card').getAttribute('data-question-id'));const q=byId.get(id);
     assert.equal(await p.locator('.kana-keyboard').count(),n>=10?1:0,`cards=${cards}, question=${n+1}`);
     if(n<10){await p.evaluate(()=>kanaKey('あ'));assert.equal(await p.locator('#kana-answer').count(),0);}
-    else {assert.equal(await p.locator('.choice').count(),0);assert.equal(await p.locator('.question ruby').count(),0);await p.evaluate(()=>answer(0));assert.equal(await p.locator('.feedback').textContent(),'');}
+    else {assert.equal(await p.locator('.choice').count(),0);assert.deepEqual(await p.locator('.question rt').allTextContents(),id===3?['よう']:id===4?['は']:[],q.word);await p.evaluate(()=>answer(0));assert.equal(await p.locator('.feedback').textContent(),'');}
     if(n===19&&fail)await p.evaluate(()=>{window.nativeSet=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw new DOMException('Full','QuotaExceededError')}});
     const correct=firstOnly?n!==0:n<score;
     if(n<10)await p.locator('.choice').filter({hasText:new RegExp('^'+(correct?q.correct:q.choices.find(x=>x!==q.correct))+'$')}).click();

@@ -42,6 +42,8 @@ body.title-mode main { max-width: none; margin: 0; padding: 0; }
 
 /* 50音入力式：従来の三択画面には影響させない */
 .kana-play .answer-display .question{padding:2px 8px;font-size:clamp(30px,4vw,46px)}
+.kana-play .answer-display .question:has(ruby){display:flow-root;margin-top:.32em}
+.kana-play .question rt{font-size:max(14px,.46em)}
 .kana-play .answer-display .feedback{margin-top:2px;min-height:36px}
 .kana-play .reading-slot{padding-bottom:4px}
 .kana-play .remember-reading{font-size:clamp(25px,4vw,38px)}
